@@ -8,21 +8,18 @@ from torch.nn import functional as F
 
 
 def get_batch(data, batch_size, block_size, device):
-    """TODO 1：从一维 token 序列随机取 B 个窗口。返回设备上的 x, y，形状均为 (B, T)。
+    """1：从一维 token 序列随机取 B 个窗口。返回设备上的 x, y，形状均为 (B, T)。
 
     每个 y 都是同一段原文中 x 向后错一位的窗口。最后一个合法起点也可以取到。
     """
     x = []
     y = []
     n = len(data) - block_size
-    for i in range(n):
+    r = torch.randint(0, n, (batch_size,))
+    for i in r:
         x.append(data[i:i + block_size])
         y.append(data[i + 1:i + 1 + block_size])
-    x_tensor = torch.stack(x)
-    y_tensor = torch.stack(y)
-    r = torch.randint(0, n, (batch_size,))
-    print(x_tensor[r])
-    return x_tensor[r], y_tensor[r]
+    return torch.stack(x), torch.stack(y)
     # raise NotImplementedError("练习 1：实现 practice.get_batch")
 
 
