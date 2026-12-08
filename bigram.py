@@ -13,12 +13,18 @@ class BigramLanguageModel(LanguageModel):
         self.token_embedding_table = nn.Embedding(vocab_size, vocab_size)
 
     def forward(self, idx, targets=None):
-        """TODO 2：根据当前 token 查表，预测下一个 token。
+        """2：根据当前 token 查表，预测下一个 token。
 
         返回 (logits, loss)。沿用课程接口：推理时 logits 为 (B, T, V)，
         loss 为 None；有 targets 时 logits 为 (B*T, V)，loss 为平均交叉熵。
         """
-        raise NotImplementedError("练习 2：实现 BigramLanguageModel.forward")
+        # logits的shape就是(B,T,V)
+        logits = self.token_embedding_table[idx]
+        loss = None
+        if targets != None:
+            loss = F.cross_entropy(logits, targets)
+        return logits, loss
+        # raise NotImplementedError("练习 2：实现 BigramLanguageModel.forward")
 
 
 if __name__ == "__main__":

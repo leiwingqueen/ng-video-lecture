@@ -31,6 +31,7 @@ class LanguageModel(nn.Module):
         idx 是 (B, T) 的前缀。保留完整前缀，返回 (B, T + max_new_tokens)。
         从最后一个时间步的概率分布随机采样。
         """
+
         raise NotImplementedError("练习 3：实现 LanguageModel.generate")
 
 
