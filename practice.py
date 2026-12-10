@@ -19,20 +19,31 @@ def get_batch(data, batch_size, block_size, device):
     for i in r:
         x.append(data[i:i + block_size])
         y.append(data[i + 1:i + 1 + block_size])
-    return torch.stack(x), torch.stack(y)
+    return torch.stack(x).to(device), torch.stack(y).to(device)
     # raise NotImplementedError("练习 1：实现 practice.get_batch")
 
 
 class LanguageModel(nn.Module):
     @torch.no_grad()
     def generate(self, idx, max_new_tokens):
-        """TODO 3：每次用最近 self.block_size 个 token 预测并采样一个新 token。
+        """ 3：每次用最近 self.block_size 个 token 预测并采样一个新 token。
 
         idx 是 (B, T) 的前缀。保留完整前缀，返回 (B, T + max_new_tokens)。
         从最后一个时间步的概率分布随机采样。
         """
-
-        raise NotImplementedError("练习 3：实现 LanguageModel.generate")
+        for i in range(max_new_tokens):
+            # 这里的logits的shape是(B,T,C)，这里注意一定要限制上下文窗口
+            logits, _ = self(idx[:, -self.block_size:])
+            # 这里我们只需要关注最后一个T的logits,shape是(B,C)
+            logits = logits[:, -1, :]
+            # 后续就做soft_max
+            probs = F.softmax(logits, dim=1)
+            idx_next = torch.multinomial(probs, num_samples=1, replacement=True)
+            # print(f'idx_next shape:{idx_next.shape},idx shape:{idx.shape}')
+            # 最后再拼接到idx的后面
+            idx = torch.cat([idx, idx_next], dim=1)
+        return idx
+        # raise NotImplementedError("练习 3：实现 LanguageModel.generate")
 
 
 @torch.no_grad()
