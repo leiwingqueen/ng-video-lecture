@@ -1,4 +1,5 @@
 import argparse
+import math
 from functools import partial
 
 import torch
@@ -18,12 +19,24 @@ class Head(nn.Module):
         self.dropout = nn.Dropout(dropout)
 
     def forward(self, x):
-        """TODO 4：实现缩放点积注意力。每个位置只能看到自己和之前的位置。
+        """ 4：实现缩放点积注意力。每个位置只能看到自己和之前的位置。
 
         x 为 (B, T, C)，输出为 (B, T, head_size)。支持 T 小于 block_size。
         用 head_size 缩放分数，对注意力概率使用 dropout。
         """
-        raise NotImplementedError("练习 4：实现 Head.forward")
+        B, T, C = x.shape
+        K = self.key(x)
+        Q = self.query(x)
+        V = self.value(x)
+        # 计算相关性,shape是(B,head_size,head_size)
+        score = Q @ K.T
+        score = score / math.sqrt(C)
+        # 计算自注意力权重
+        weights = F.softmax(score, dim=-1)
+        # 加权求和
+        output = weights @ V
+        return output
+        # raise NotImplementedError("练习 4：实现 Head.forward")
 
 
 class MultiHeadAttention(nn.Module):
