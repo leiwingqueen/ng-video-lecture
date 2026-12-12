@@ -19,9 +19,14 @@ class BigramLanguageModel(LanguageModel):
         loss 为 None；有 targets 时 logits 为 (B*T, V)，loss 为平均交叉熵。
         """
         # logits的shape就是(B,T,V)
-        logits = self.token_embedding_table[idx]
+        logits = self.token_embedding_table(idx)
+        B = logits.shape[0]
+        T = logits.shape[1]
+        C = logits.shape[2]
         loss = None
-        if targets != None:
+        if targets is not None:
+            logits = logits.view(B * T, C)
+            targets = targets.view(B * T)
             loss = F.cross_entropy(logits, targets)
         return logits, loss
         # raise NotImplementedError("练习 2：实现 BigramLanguageModel.forward")
