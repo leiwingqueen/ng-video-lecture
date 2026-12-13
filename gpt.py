@@ -15,6 +15,7 @@ class Head(nn.Module):
         self.key = nn.Linear(n_embd, head_size, bias=False)
         self.query = nn.Linear(n_embd, head_size, bias=False)
         self.value = nn.Linear(n_embd, head_size, bias=False)
+        # 三角矩阵，用来控制attention只需要关注前面的token相关
         self.register_buffer("tril", torch.tril(torch.ones(block_size, block_size)))
         self.dropout = nn.Dropout(dropout)
 
@@ -25,16 +26,23 @@ class Head(nn.Module):
         用 head_size 缩放分数，对注意力概率使用 dropout。
         """
         B, T, C = x.shape
-        K = self.key(x)
-        Q = self.query(x)
-        V = self.value(x)
-        # 计算相关性,shape是(B,head_size,head_size)
-        score = Q @ K.T
-        score = score / math.sqrt(C)
-        # 计算自注意力权重
+        k = self.key(x)
+        q = self.query(x)
+        v = self.value(x)
+        # 计算相关性,shape是(B,T,T)
+        score = q @ k.transpose(-2, -1)
+        # print(f"x.shape:{x.shape},k.shape:{k.shape},score.shape:{score.shape}")
+        head_size = k.shape[-1]
+        score = score / math.sqrt(head_size)
+        # 计算自注意力权重,用来控制attention只需要关注前面的token相关
+        score = score.masked_fill(self.tril[:T, :T] == 0, float('-inf'))  # (B, T, T)
+        # weights的shape是(B,T,T)
         weights = F.softmax(score, dim=-1)
-        # 加权求和
-        output = weights @ V
+        # TODO: 这里的作用是？
+        self.dropout(weights)
+        # 加权求和,output的size是(B,T,head_size)
+        output = weights @ v
+        # print(f"output.shape:{output.shape}")
         return output
         # raise NotImplementedError("练习 4：实现 Head.forward")
 
@@ -50,7 +58,14 @@ class MultiHeadAttention(nn.Module):
 
     def forward(self, x):
         """TODO 5a：合并各个头的输出，再做输出投影和 dropout。保留 (B, T, C)。"""
-        raise NotImplementedError("练习 5a：实现 MultiHeadAttention.forward")
+        outs = []
+        for head in self.heads:
+            outs.append(head(x))
+        multi_heads = torch.cat(outs, dim=-1)
+        p = self.proj(multi_heads)
+        p = self.dropout(p)
+        return p
+        # raise NotImplementedError("练习 5a：实现 MultiHeadAttention.forward")
 
 
 class FeedFoward(nn.Module):
